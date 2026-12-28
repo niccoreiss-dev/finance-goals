@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Finance Goals — Design System
+   "Premium Financial Technology — Minimalist Wealth Interface"
+   ========================================================================== */
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-card: 12px;
+  --radius-control: 10px;
+
+  --motion-micro: 150ms;
+  --motion-component: 220ms;
+  --motion-modal: 260ms;
+  --motion-page: 280ms;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+/* ---------------------------- Dark (default) ---------------------------- */
+:root {
+  --bg: #090b0f;
+  --surface-primary: #11151c;
+  --surface-secondary: #171d26;
+  --surface-elevated: #1c2430;
+  --border-subtle: #252d38;
+  --border-strong: #313b49;
+  --text-primary: #f4f6fa;
+  --text-secondary: #929baa;
+  --text-muted: #626d7c;
+  --accent: #a3e635;
+  --accent-hover: #bef264;
+  --accent-soft: rgba(163, 230, 53, 0.12);
+  --accent-contrast: #0b0f05;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --grid-line: rgba(146, 155, 170, 0.14);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4),
+    0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-elevated: 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 24px 48px -24px rgba(0, 0, 0, 0.8);
+  --chart-1: #a3e635;
+  --chart-2: #38bdf8;
+  --chart-3: #fbbf24;
+  --chart-4: #f472b6;
+  --chart-5: #929baa;
+  color-scheme: dark;
+}
+
+/* ------------------------------- Light --------------------------------- */
+[data-theme="light"] {
+  --bg: #f5f7fa;
+  --surface-primary: #ffffff;
+  --surface-secondary: #f0f2f5;
+  --surface-elevated: #ffffff;
+  --border-subtle: #e4e8ef;
+  --border-strong: #d2d8e2;
+  --text-primary: #111827;
+  --text-secondary: #667085;
+  --text-muted: #8b95a6;
+  --accent: #65a30d;
+  --accent-hover: #4d7c0f;
+  --accent-soft: rgba(101, 163, 13, 0.1);
+  --accent-contrast: #ffffff;
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --grid-line: rgba(17, 24, 39, 0.1);
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06),
+    0 8px 24px -12px rgba(16, 24, 40, 0.16);
+  --shadow-elevated: 0 1px 2px rgba(16, 24, 40, 0.08),
+    0 24px 48px -24px rgba(16, 24, 40, 0.28);
+  --chart-1: #65a30d;
+  --chart-2: #0284c7;
+  --chart-3: #b45309;
+  --chart-4: #db2777;
+  --chart-5: #667085;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-primary);
+  --color-surface-2: var(--surface-secondary);
+  --color-surface-3: var(--surface-elevated);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-ink-3: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    background-color: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition: background-color 260ms var(--ease-in-out-quint),
+      color 260ms var(--ease-in-out-quint);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Scrollbars — discreet, consistent with surface tokens */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--border-strong);
+    background-clip: content-box;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .surface-card {
+    background-color: var(--surface-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .hairline {
+    border-color: var(--border-subtle);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .grid-lines {
+    background-image: linear-gradient(
+        to right,
+        var(--grid-line) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .mask-fade-r {
+    mask-image: linear-gradient(to right, black 85%, transparent 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Recharts polish */
+.recharts-cartesian-axis-tick text {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--grid-line);
+}
+.recharts-tooltip-wrapper:focus {
+  outline: none;
+}
+.recharts-surface:focus {
+  outline: none;
+}
