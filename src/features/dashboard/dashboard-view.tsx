@@ -10,8 +10,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ProgressBar, Skeleton, SkeletonCard, AnimatedNumber } from "@/components/ui/feedback";
 import { Tooltip } from "@/components/ui/overlay";
 import { WealthEvolutionChart } from "@/components/charts/wealth-chart";
-import { useOverview } from "@/hooks/use-finance";
-import { useSessionUser } from "@/providers/app-providers";
+import { useLocalProfile, useOverview } from "@/hooks/use-finance";
 import { formatBRL, formatPercent } from "@/lib/money";
 import { formatDateShort, monthsLabel } from "@/lib/utils";
 import { GOAL_CATEGORY_LABELS } from "@/lib/validation";
@@ -27,7 +26,7 @@ const PERIODS: { value: PeriodPreset; label: string }[] = [
 export function DashboardView() {
   const [period, setPeriod] = useState<PeriodPreset>("month");
   const { data, isLoading, isError, refetch } = useOverview(period);
-  const user = useSessionUser();
+  const { data: user } = useLocalProfile();
 
   if (isError) {
     return (
@@ -71,7 +70,7 @@ export function DashboardView() {
             Painel financeiro
           </h1>
           <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
-            Visão consolidada do seu patrimônio, {user.fullName.split(" ")[0].toLowerCase()}.
+            Visão consolidada do seu patrimônio, {(user?.fullName?.split(" ")[0] ?? "investidor").toLowerCase()}.
           </p>
         </div>
         <div className="flex items-center gap-1 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-1">

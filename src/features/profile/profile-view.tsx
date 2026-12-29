@@ -7,23 +7,25 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
-import { useGoals, useUpdateProfile } from "@/hooks/use-finance";
-import { useSessionUser } from "@/providers/app-providers";
+import { useGoals, useLocalProfile, useUpdateProfile } from "@/hooks/use-finance";
+import { useTheme } from "@/providers/app-providers";
 import { formatBRL } from "@/lib/money";
 import { formatDateShort, initials } from "@/lib/utils";
 
 export function ProfileView() {
-  const user = useSessionUser();
+  const { data: user } = useLocalProfile();
   const update = useUpdateProfile();
   const { data: goals } = useGoals();
   const { toast } = useToast();
+  const { theme } = useTheme();
 
-  const [fullName, setFullName] = useState(user.fullName);
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? "");
-  const [currency, setCurrency] = useState(user.preferredCurrency);
+  const [fullName, setFullName] = useState("Perfil local");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [currency, setCurrency] = useState<"BRL" | "USD" | "EUR">("BRL");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    if (!user) return;
     setFullName(user.fullName);
     setAvatarUrl(user.avatarUrl ?? "");
     setCurrency(user.preferredCurrency);
@@ -34,7 +36,7 @@ export function ProfileView() {
 
   async function submit() {
     const next: Record<string, string> = {};
-    if (fullName.trim().length < 2) next.fullName = "Informe seu nome completo.";
+    if (fullName.trim().length < 2) next.fullName = "Informe um nome com pelo menos 2 caracteres.";
     if (avatarUrl && !/^https?:\/\/.+/.test(avatarUrl)) next.avatarUrl = "Informe uma URL válida.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -42,11 +44,11 @@ export function ProfileView() {
     try {
       await update.mutateAsync({
         fullName: fullName.trim(),
-        avatarUrl: avatarUrl || undefined,
+        avatarUrl: avatarUrl || null,
         preferredCurrency: currency,
-        theme: "dark",
+        theme,
       });
-      toast({ title: "Perfil atualizado", description: "Suas informações foram salvas." });
+      toast({ title: "Perfil local atualizado", description: "As preferências deste dispositivo foram salvas." });
     } catch (error) {
       toast({
         title: "Falha ao salvar",
@@ -60,32 +62,32 @@ export function ProfileView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] md:text-[30px]">
-          Perfil
+          Perfil local
         </h1>
         <p className="mt-1.5 max-w-2xl text-[14px] text-[var(--text-secondary)]">
-          Dados da conta, identificação e resumo do seu portfólio de metas.
+          Identificação, aparência e preferências armazenadas localmente neste navegador.
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Dados pessoais" description="Atualize as informações da sua conta." />
+          <CardHeader title="Dados deste dispositivo" description="Ajuste o nome exibido, avatar e moeda preferida." />
           <CardBody className="space-y-4">
             <div className="flex items-center gap-4">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--surface-2)] text-[18px] font-semibold text-[var(--text-secondary)] ring-1 ring-[var(--border-subtle)]">
-                {initials(fullName || user.email)}
+                {initials(fullName || "FG")}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[16px] font-semibold text-[var(--text-primary)]">{fullName}</p>
-                <p className="truncate text-[13px] text-[var(--text-muted)]">{user.email}</p>
+                <p className="truncate text-[13px] text-[var(--text-muted)]">Armazenamento local · sem autenticação</p>
                 <div className="mt-1.5 flex gap-1.5">
-                  <Badge tone="accent">Conta ativa</Badge>
-                  <Badge>Sessão httpOnly</Badge>
+                  <Badge tone="accent">Modo local</Badge>
+                  <Badge>Backup em JSON</Badge>
                 </div>
               </div>
             </div>
 
-            <Field label="Nome completo" error={errors.fullName}>
+            <Field label="Nome exibido" error={errors.fullName}>
               <Input value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={120} />
             </Field>
 
@@ -98,7 +100,7 @@ export function ProfileView() {
             </Field>
 
             <Field label="Moeda preferida">
-              <Select value={currency} onChange={(event) => setCurrency(event.target.value)}>
+              <Select value={currency} onChange={(event) => setCurrency(event.target.value as "BRL" | "USD" | "EUR") }>
                 <option value="BRL">Real brasileiro (BRL)</option>
                 <option value="USD">Dólar americano (USD)</option>
                 <option value="EUR">Euro (EUR)</option>
@@ -106,13 +108,13 @@ export function ProfileView() {
             </Field>
 
             <Button onClick={submit} loading={update.isPending}>
-              Salvar perfil
+              Salvar perfil local
             </Button>
           </CardBody>
         </Card>
 
         <Card>
-          <CardHeader title="Resumo da conta" description="Consolidação do portfólio atual." />
+          <CardHeader title="Resumo local" description="Consolidação do portfólio neste navegador." />
           <CardBody className="space-y-4">
             <Stat label="Patrimônio acumulado" value={formatBRL(totalSaved)} />
             <Stat label="Metas ativas" value={String(activeGoals.length)} />

@@ -1,21 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { CurrencyInput, Field, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
-import { useFinancialProfile, useSaveFinancialProfile } from "@/hooks/use-finance";
+import {
+  useBackupExport,
+  useBackupImport,
+  useFinancialProfile,
+  useSaveFinancialProfile,
+  useStorageMode,
+} from "@/hooks/use-finance";
 import { useTheme } from "@/providers/app-providers";
 import { formatBRL, formatPercent } from "@/lib/money";
 
 export function SettingsView() {
   const { data: profile, isLoading } = useFinancialProfile();
   const save = useSaveFinancialProfile();
+  const exportBackup = useBackupExport();
+  const importBackup = useBackupImport();
+  const { data: storageMode } = useStorageMode();
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [income, setIncome] = useState(0);
   const [fixed, setFixed] = useState(0);
@@ -53,12 +63,53 @@ export function SettingsView() {
       });
       toast({
         title: "Configurações salvas",
-        description: "O planejamento financeiro passará a usar estes valores.",
+        description: "O planejamento local passará a usar estes valores.",
       });
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : "Falha ao salvar.";
       setError(message);
       toast({ title: "Falha ao salvar", description: message, tone: "error" });
+    }
+  }
+
+  async function handleExport() {
+    try {
+      const snapshot = await exportBackup.mutateAsync();
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `finance-goals-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Backup exportado", description: "O arquivo JSON foi baixado para o seu dispositivo." });
+    } catch (backupError) {
+      toast({
+        title: "Falha ao exportar",
+        description: backupError instanceof Error ? backupError.message : "Tente novamente.",
+        tone: "error",
+      });
+    }
+  }
+
+  async function handleImport(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      await importBackup.mutateAsync(JSON.parse(text));
+      toast({ title: "Backup importado", description: "Os dados locais foram restaurados com sucesso." });
+      window.location.reload();
+    } catch (backupError) {
+      toast({
+        title: "Falha ao importar",
+        description: backupError instanceof Error ? backupError.message : "Arquivo inválido.",
+        tone: "error",
+      });
+    } finally {
+      event.target.value = "";
     }
   }
 
@@ -69,15 +120,15 @@ export function SettingsView() {
           Configurações
         </h1>
         <p className="mt-1.5 max-w-3xl text-[14px] text-[var(--text-secondary)]">
-          Base financeira usada pelo motor de planejamento e pelas métricas do painel.
+          Base financeira, aparência e backup local do Finance Goals neste dispositivo.
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Perfil financeiro"
-            description="Renda líquida mensal e obrigações que determinam sua disponibilidade."
+            title="Perfil financeiro local"
+            description="Renda líquida mensal e obrigações que alimentam os cálculos determinísticos."
           />
           <CardBody className="space-y-4">
             {isLoading ? (
@@ -95,7 +146,7 @@ export function SettingsView() {
                     <CurrencyInput value={variable} onValueChange={setVariable} />
                   </Field>
                 </div>
-                <Field label="Outras obrigações" hint="Educações, dependentes, dívidas.">
+                <Field label="Outras obrigações" hint="Educação, dependentes, dívidas.">
                   <CurrencyInput value={other} onValueChange={setOther} />
                 </Field>
                 <Field
@@ -138,10 +189,7 @@ export function SettingsView() {
             <CardHeader title="Aparência" description="Tema aplicado sem recarregar a aplicação." />
             <CardBody>
               <Field label="Tema da interface">
-                <Select
-                  value={theme}
-                  onChange={(event) => setTheme(event.target.value as "dark" | "light")}
-                >
+                <Select value={theme} onChange={(event) => setTheme(event.target.value as "dark" | "light") }>
                   <option value="dark">Escuro (padrão)</option>
                   <option value="light">Claro</option>
                 </Select>
@@ -154,15 +202,63 @@ export function SettingsView() {
           </Card>
 
           <Card>
-            <CardHeader title="Moeda" description="Formatação exibida em toda a aplicação." />
-            <CardBody>
-              <p className="text-[13px] text-[var(--text-secondary)]">
-                Real brasileiro (BRL) com separadores pt-BR e precisão de centavos.
+            <CardHeader title="Persistência" description="Armazenamento e resiliência local." />
+            <CardBody className="space-y-3">
+              <div className="flex items-center justify-between rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-2)] px-3 py-2.5">
+                <div>
+                  <p className="text-[12px] text-[var(--text-muted)]">Modo de armazenamento</p>
+                  <p className="text-[14px] font-medium text-[var(--text-primary)]">
+                    {storageMode === "indexeddb" ? "IndexedDB" : "Fallback localStorage"}
+                  </p>
+                </div>
+                <Badge tone={storageMode === "indexeddb" ? "success" : "warning"}>
+                  {storageMode === "indexeddb" ? "Ativo" : "Fallback"}
+                </Badge>
+              </div>
+              <p className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                Todos os dados são mantidos localmente até exclusão manual, inclusive metas,
+                movimentações e configurações visuais.
               </p>
-              <p className="num mt-2 text-[15px] font-medium text-[var(--text-primary)]">{formatBRL(1234567)}</p>
             </CardBody>
           </Card>
         </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Backup local" description="Exporte uma cópia completa em JSON." />
+          <CardBody className="space-y-3">
+            <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              Ideal para mover seus dados para outro dispositivo ou manter uma cópia offline.
+            </p>
+            <Button onClick={handleExport} loading={exportBackup.isPending}>
+              Exportar backup JSON
+            </Button>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="Restaurar backup" description="Importe um arquivo exportado anteriormente." />
+          <CardBody className="space-y-3">
+            <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              A importação substitui os dados locais atuais pelas informações contidas no arquivo.
+            </p>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={handleImport}
+            />
+            <Button
+              variant="secondary"
+              onClick={() => fileRef.current?.click()}
+              loading={importBackup.isPending}
+            >
+              Importar backup JSON
+            </Button>
+          </CardBody>
+        </Card>
       </div>
 
       <Card>

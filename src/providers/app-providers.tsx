@@ -4,13 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ToastProvider } from "@/components/ui/toast";
-import type { SessionUser } from "@/lib/auth";
 
-type Theme = "dark" | "light";
+export type ThemeMode = "dark" | "light";
 
 type ThemeContextValue = {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
 };
 
@@ -22,35 +21,17 @@ export function useTheme() {
   return context;
 }
 
-type SessionContextValue = {
-  user: SessionUser;
-};
-
-const SessionContext = createContext<SessionContextValue | null>(null);
-
-export function useSessionUser(): SessionUser {
-  const context = useContext(SessionContext);
-  if (!context) throw new Error("useSessionUser precisa estar dentro de AppProviders");
-  return context.user;
-}
-
-export function AppProviders({
-  children,
-  user,
-}: {
-  children: React.ReactNode;
-  user: SessionUser;
-}) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<ThemeMode>("dark");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("fg-theme") as Theme | null;
-    const initial = stored ?? (user.theme === "light" ? "light" : "dark");
+    const stored = window.localStorage.getItem("fg-theme") as ThemeMode | null;
+    const initial = stored ?? "dark";
     setThemeState(initial);
     document.documentElement.dataset.theme = initial;
-  }, [user.theme]);
+  }, []);
 
-  const setTheme = useCallback((next: Theme) => {
+  const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem("fg-theme", next);
@@ -66,7 +47,7 @@ export function AppProviders({
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 15_000,
+            staleTime: 5_000,
             retry: 1,
             refetchOnWindowFocus: false,
           },
@@ -77,9 +58,7 @@ export function AppProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeContext.Provider value={value}>
-        <SessionContext.Provider value={{ user }}>
-          <ToastProvider>{children}</ToastProvider>
-        </SessionContext.Provider>
+        <ToastProvider>{children}</ToastProvider>
       </ThemeContext.Provider>
     </QueryClientProvider>
   );

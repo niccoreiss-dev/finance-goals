@@ -57,29 +57,6 @@ const cents = (message = "Valor inválido") =>
       return parsed;
     });
 
-export const signupSchema = z.object({
-  fullName: z.string().trim().min(2, "Informe seu nome completo").max(120),
-  email: z.string().trim().toLowerCase().email("E-mail inválido"),
-  password: z
-    .string()
-    .min(8, "A senha precisa ter no mínimo 8 caracteres")
-    .max(200, "Senha muito longa"),
-});
-
-export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("E-mail inválido"),
-  password: z.string().min(1, "Informe sua senha"),
-});
-
-export const forgotPasswordSchema = z.object({
-  email: z.string().trim().toLowerCase().email("E-mail inválido"),
-});
-
-export const resetPasswordSchema = z.object({
-  token: z.string().min(10, "Token inválido"),
-  password: z.string().min(8, "A senha precisa ter no mínimo 8 caracteres"),
-});
-
 export const goalCreateSchema = z.object({
   name: z.string().trim().min(2, "Informe um nome para a meta").max(120),
   description: z.string().trim().max(500).optional().nullable(),
@@ -90,11 +67,7 @@ export const goalCreateSchema = z.object({
   initialAmount: cents().refine((value) => value >= 0, "Valor inicial inválido").default(0),
   category: z.enum(GOAL_CATEGORIES).default("personal"),
   priority: z.coerce.number().int().min(1).max(3).default(2),
-  targetDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
-    .optional()
-    .nullable(),
+  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida").optional().nullable(),
 });
 
 export const goalUpdateSchema = goalCreateSchema.partial().extend({
@@ -130,11 +103,7 @@ export const savingsPlanSchema = z.object({
   weeklyContribution: cents().refine((v) => v >= 0, "Valor inválido").default(0),
   dailyContribution: cents().refine((v) => v >= 0, "Valor inválido").default(0),
   allocationPct: z.coerce.number().int().min(0).max(100).default(0),
-  targetDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
-    .optional()
-    .nullable(),
+  targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida").optional().nullable(),
   reason: z.string().trim().max(200).optional(),
 });
 
@@ -145,8 +114,6 @@ export const profileSchema = z.object({
   theme: z.enum(["dark", "light"]).default("dark"),
 });
 
-export type SignupInput = z.infer<typeof signupSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
 export type GoalCreateInput = z.infer<typeof goalCreateSchema>;
 export type GoalUpdateInput = z.infer<typeof goalUpdateSchema>;
 export type TransactionInput = z.infer<typeof transactionSchema>;

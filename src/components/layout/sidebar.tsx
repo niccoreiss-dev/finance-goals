@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/overlay";
+import { FinanceGoalsMark } from "@/components/branding/finance-logo";
 
 type NavItem = { href: string; label: string; icon: React.ReactNode };
 type NavGroup = { label: string; items: NavItem[] };
@@ -19,7 +20,7 @@ const icon = (path: string) => (
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Overview",
-    items: [{ href: "/dashboard", label: "Dashboard", icon: icon("M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-4H4v4ZM14 8h6V4h-6v4Z") }],
+    items: [{ href: "/", label: "Dashboard", icon: icon("M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-4H4v4ZM14 8h6V4h-6v4Z") }],
   },
   {
     label: "Gestão financeira",
@@ -46,6 +47,11 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+function isDashboardPath(pathname: string, href: string) {
+  if (href === "/") return pathname === "/" || pathname === "/dashboard";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Sidebar({
   collapsed,
   onToggle,
@@ -62,16 +68,14 @@ export function Sidebar({
   const content = (isMobile: boolean) => (
     <nav className="flex h-full flex-col" aria-label="Navegação principal">
       <div className={cn("flex h-14 items-center gap-2.5 px-4", isMobile && "justify-start")}>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[var(--accent)] text-[12.5px] font-bold text-[var(--accent-contrast)]">
-          FG
-        </span>
+        <FinanceGoalsMark className="h-8 w-8" />
         {!collapsed || isMobile ? (
           <span className="flex flex-col leading-none">
             <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
               Finance Goals
             </span>
             <span className="mt-0.5 text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]">
-              Wealth Suite
+              Local Wealth Suite
             </span>
           </span>
         ) : null}
@@ -87,7 +91,7 @@ export function Sidebar({
             )}
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const active = isDashboardPath(pathname, item.href);
                 const link = (
                   <Link
                     href={item.href}
@@ -117,13 +121,7 @@ export function Sidebar({
 
                 return (
                   <li key={item.href}>
-                    {collapsed && !isMobile ? (
-                      <Tooltip content={item.label} side="right">
-                        {link}
-                      </Tooltip>
-                    ) : (
-                      link
-                    )}
+                    {collapsed && !isMobile ? <Tooltip content={item.label} side="right">{link}</Tooltip> : link}
                   </li>
                 );
               })}
@@ -184,7 +182,7 @@ export function Sidebar({
 export function MobileTabBar() {
   const pathname = usePathname();
   const items = NAV_GROUPS.flatMap((group) => group.items)
-    .filter((item) => ["/dashboard", "/goals", "/transactions", "/planning", "/simulator"].includes(item.href))
+    .filter((item) => ["/", "/goals", "/transactions", "/planning", "/simulator"].includes(item.href))
     .slice(0, 5);
 
   return (
@@ -193,7 +191,7 @@ export function MobileTabBar() {
       className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-[var(--border-subtle)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active = isDashboardPath(pathname, item.href);
         return (
           <Link
             key={item.href}
