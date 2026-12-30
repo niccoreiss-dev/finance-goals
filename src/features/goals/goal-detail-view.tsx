@@ -11,6 +11,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { Tooltip } from "@/components/ui/overlay";
 import { ProjectionChart } from "@/components/charts/wealth-chart";
 import { SavingsBreakdown } from "@/features/goals/savings-breakdown";
+import { GoalRoadmap } from "@/features/goals/goal-roadmap";
 import { GoalFormModal } from "@/features/goals/goal-form-modal";
 import { TransactionFormModal } from "@/features/transactions/transaction-form-modal";
 import { useGoal, useTransactions } from "@/hooks/use-finance";
@@ -143,6 +144,8 @@ export function GoalDetailView({ goalId }: { goalId: string }) {
       ) : null}
 
       {goal.targetDate ? <SavingsBreakdown remaining={metrics.remaining} deadline={goal.targetDate} /> : null}
+
+      <GoalRoadmap target={goal.targetAmount} balance={metrics.balance} monthly={goal.plan?.monthlyContribution ?? metrics.requiredMonthly ?? 0} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

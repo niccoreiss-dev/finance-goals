@@ -8,6 +8,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ProgressBar, Skeleton, SkeletonCard, AnimatedNumber } from "@/components/ui/feedback";
+import { GoalCenter } from "@/features/goals/goal-center";
 import { Tooltip } from "@/components/ui/overlay";
 import { WealthEvolutionChart } from "@/components/charts/wealth-chart";
 import { useLocalProfile, useOverview } from "@/hooks/use-finance";
@@ -90,6 +91,8 @@ export function DashboardView() {
           ))}
         </div>
       </div>
+
+      <GoalCenter />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
