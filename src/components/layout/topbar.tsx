@@ -97,6 +97,8 @@ function NotificationsMenu() {
     },
   ]);
 
+  const [read, setRead] = useState(() => typeof window !== "undefined" && window.sessionStorage.getItem("fg-notes-read") === "1");
+
   return (
     <Popover
       width={312}
@@ -104,11 +106,11 @@ function NotificationsMenu() {
         <IconButton label="Notificações" onClick={toggle}>
           <span className="relative">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M6 9a6 6 0 1 1 12 0v4l2 3H4l2-3V9Zm4 10a2 2 0 0 0 4 0" /></svg>
-            <motion.span
+            {read ? null : <motion.span
               animate={{ opacity: [1, 0.4, 1] }}
               transition={{ duration: 2.4, repeat: Infinity }}
               className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
-            />
+            />}
           </span>
         </IconButton>
       )}
@@ -123,8 +125,8 @@ function NotificationsMenu() {
         </div>
       ))}
       <div className="border-t border-[var(--border-subtle)] p-2">
-        <Button variant="ghost" size="sm" className="w-full" onClick={() => window.sessionStorage.setItem("fg-notes-read", "1")}>
-          Marcar como lido
+        <Button variant="ghost" size="sm" className="w-full" disabled={read} onClick={() => { window.sessionStorage.setItem("fg-notes-read", "1"); setRead(true); }}>
+          {read ? "Lido" : "Marcar como lido"}
         </Button>
       </div>
     </Popover>

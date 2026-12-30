@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 
 import { Badge } from "@/components/ui/badge";
@@ -48,13 +48,12 @@ export function SimulatorView() {
 
   // Seed once from a real goal (without overriding manual edits afterwards).
   const [seededOnce, setSeededOnce] = useState(false);
-  useMemo(() => {
-    if (seededOnce || !seeded) return null;
+  useEffect(() => {
+    if (seededOnce || !seeded) return;
     setCapital(seeded.capital);
     setTarget(seeded.target);
     setPerPeriod(Math.round(seeded.target / 24));
     setSeededOnce(true);
-    return null;
   }, [seeded, seededOnce]);
 
   const monthly = toMonthlyContribution(perPeriod, frequency);

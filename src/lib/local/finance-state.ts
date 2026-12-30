@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { z } from "zod";
 
 import {
   evaluateGoal,
@@ -458,6 +459,33 @@ export async function loadSnapshot(): Promise<LocalSnapshot> {
   }
 }
 
+// Serializa escritas (inclusive entre abas) para uma não sobrescrever a outra.
+let queue: Promise<unknown> = Promise.resolve();
+function locked<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+  return (...args: A): Promise<R> => {
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      return navigator.locks.request("fg-write", () => fn(...args)) as Promise<R>;
+    }
+    const next = queue.then(() => fn(...args));
+    queue = next.catch(() => {});
+    return next;
+  };
+}
+
+const id = z.string().min(1);
+const cents = z.number().int();
+const backupSchema = z
+  .looseObject({
+    version: z.literal(1),
+    profile: z.looseObject({}),
+    financialProfile: z.looseObject({ monthlyIncome: z.number() }),
+    goals: z.array(z.looseObject({ id, name: z.string(), targetAmount: cents.positive(), initialAmount: cents, category: z.string(), status: z.string(), createdAt: z.string() })),
+    transactions: z.array(z.looseObject({ id, goalId: id, type: z.enum(["deposit", "withdrawal", "adjustment"]), amount: cents, transactionDate: z.string() })),
+    plans: z.array(z.looseObject({ id, goalId: id, monthlyContribution: cents })),
+    planRevisions: z.array(z.looseObject({ id, planId: id })),
+  })
+  .refine((data) => data.transactions.every((t) => data.goals.some((g) => g.id === t.goalId)));
+
 export async function saveSnapshot(snapshot: LocalSnapshot): Promise<void> {
   const normalized = normalizeSnapshot({ ...snapshot, updatedAt: nowIso() });
   if (!canUseIndexedDb()) {
@@ -489,6 +517,13 @@ function startOfDay(date: Date) {
 function monthsBetweenDates(from: Date, to: Date) {
   const ms = startOfDay(to).getTime() - startOfDay(from).getTime();
   return ms / (86_400_000 * 30.4375);
+}
+
+/** Meses do período em que já há histórico (mínimo 1). */
+function monthsCovered(entries: { date: Date }[], start: Date, now: Date) {
+  const first = Math.min(now.getTime(), ...entries.map((e) => e.date.getTime()));
+  const from = new Date(Math.max(first, start.getTime()));
+  return Math.max(1, (now.getFullYear() - from.getFullYear()) * 12 + now.getMonth() - from.getMonth() + 1);
 }
 
 function periodRange(period: PeriodPreset, now = new Date()) {
@@ -645,7 +680,7 @@ export async function getGoal(id: string): Promise<Goal | null> {
   return goals.find((goal) => goal.id === id) ?? null;
 }
 
-export async function createGoal(input: GoalPayload): Promise<Goal> {
+export const createGoal = locked(async function createGoal(input: GoalPayload): Promise<Goal> {
   const snapshot = await loadSnapshot();
   const now = nowIso();
   const record: GoalRecord = {
@@ -665,9 +700,9 @@ export async function createGoal(input: GoalPayload): Promise<Goal> {
   snapshot.updatedAt = now;
   await saveSnapshot(snapshot);
   return (await getGoal(record.id)) as Goal;
-}
+});
 
-export async function updateGoal(input: GoalUpdatePayload): Promise<Goal | null> {
+export const updateGoal = locked(async function updateGoal(input: GoalUpdatePayload): Promise<Goal | null> {
   const snapshot = await loadSnapshot();
   const goal = snapshot.goals.find((item) => item.id === input.id);
   if (!goal) return null;
@@ -683,9 +718,9 @@ export async function updateGoal(input: GoalUpdatePayload): Promise<Goal | null>
   snapshot.updatedAt = goal.updatedAt;
   await saveSnapshot(snapshot);
   return getGoal(goal.id);
-}
+});
 
-export async function deleteGoal(goalId: string): Promise<boolean> {
+export const deleteGoal = locked(async function deleteGoal(goalId: string): Promise<boolean> {
   const snapshot = await loadSnapshot();
   const before = snapshot.goals.length;
   snapshot.goals = snapshot.goals.filter((goal) => goal.id !== goalId);
@@ -697,7 +732,7 @@ export async function deleteGoal(goalId: string): Promise<boolean> {
   snapshot.updatedAt = nowIso();
   await saveSnapshot(snapshot);
   return true;
-}
+});
 
 export async function listTransactions(filters: {
   goalId?: string;
@@ -776,7 +811,7 @@ export async function listTransactions(filters: {
   };
 }
 
-export async function createTransaction(input: TransactionPayload): Promise<{
+export const createTransaction = locked(async function createTransaction(input: TransactionPayload): Promise<{
   transaction: TransactionDTO;
   duplicate: boolean;
 }> {
@@ -827,9 +862,9 @@ export async function createTransaction(input: TransactionPayload): Promise<{
     transaction: current.items.find((item) => item.id === record.id) as TransactionDTO,
     duplicate: false,
   };
-}
+});
 
-export async function deleteTransaction(transactionId: string): Promise<boolean> {
+export const deleteTransaction = locked(async function deleteTransaction(transactionId: string): Promise<boolean> {
   const snapshot = await loadSnapshot();
   const before = snapshot.transactions.length;
   snapshot.transactions = snapshot.transactions.filter((item) => item.id !== transactionId);
@@ -837,7 +872,7 @@ export async function deleteTransaction(transactionId: string): Promise<boolean>
   snapshot.updatedAt = nowIso();
   await saveSnapshot(snapshot);
   return true;
-}
+});
 
 export async function listPlans(): Promise<PlanRecord[]> {
   const snapshot = await loadSnapshot();
@@ -860,13 +895,13 @@ export async function listPlans(): Promise<PlanRecord[]> {
     }));
 }
 
-export async function upsertFinancialProfile(values: Omit<FinancialProfile, "updatedAt">): Promise<FinancialProfile> {
+export const upsertFinancialProfile = locked(async function upsertFinancialProfile(values: Omit<FinancialProfile, "updatedAt">): Promise<FinancialProfile> {
   const snapshot = await loadSnapshot();
   snapshot.financialProfile = { ...values, updatedAt: nowIso() };
   snapshot.updatedAt = snapshot.financialProfile.updatedAt;
   await saveSnapshot(snapshot);
   return snapshot.financialProfile;
-}
+});
 
 export async function getFinancialProfile(): Promise<FinancialProfile> {
   return (await loadSnapshot()).financialProfile;
@@ -876,7 +911,7 @@ export async function getLocalProfile(): Promise<LocalProfile> {
   return (await loadSnapshot()).profile;
 }
 
-export async function updateLocalProfile(values: Partial<LocalProfile>): Promise<LocalProfile> {
+export const updateLocalProfile = locked(async function updateLocalProfile(values: Partial<LocalProfile>): Promise<LocalProfile> {
   const snapshot = await loadSnapshot();
   snapshot.profile = {
     ...snapshot.profile,
@@ -886,7 +921,7 @@ export async function updateLocalProfile(values: Partial<LocalProfile>): Promise
   snapshot.updatedAt = snapshot.profile.updatedAt;
   await saveSnapshot(snapshot);
   return snapshot.profile;
-}
+});
 
 type LedgerEntry = { date: Date; amount: number; goalId: string };
 
@@ -929,7 +964,8 @@ export async function getOverview(period: PeriodPreset): Promise<Overview> {
   const snapshot = await loadSnapshot();
   const goals = deriveGoals(snapshot);
   const profile = snapshot.financialProfile;
-  const entries = ledgerEntries(snapshot);
+  const archived = new Set(snapshot.goals.filter((g) => g.status === "archived").map((g) => g.id));
+  const entries = ledgerEntries(snapshot).filter((e) => !archived.has(e.goalId));
   const now = new Date();
   const { start, end } = periodRange(period, now);
   const prev = previousRange(period, now);
@@ -968,7 +1004,7 @@ export async function getOverview(period: PeriodPreset): Promise<Overview> {
       activeGoalsDelta: null,
       monthlySavings: currentNet,
       monthlySavingsDelta: delta(currentNet, previousNet, hasPreviousHistory),
-      averageSavingsRate: savingsRate(profile.monthlyIncome, currentNet),
+      averageSavingsRate: savingsRate(profile.monthlyIncome, currentNet / monthsCovered(entries, start, now)),
       averageSavingsRateDelta: null,
       deposits: entries.filter((entry) => entry.date >= start && entry.date <= end && entry.amount > 0).reduce((acc, entry) => acc + entry.amount, 0),
       withdrawals: entries.filter((entry) => entry.date >= start && entry.date <= end && entry.amount < 0).reduce((acc, entry) => acc + Math.abs(entry.amount), 0),
@@ -1092,13 +1128,15 @@ export async function exportBackupData(): Promise<LocalSnapshot> {
   return loadSnapshot();
 }
 
-export async function importBackupData(input: unknown): Promise<void> {
-  const snapshot = normalizeSnapshot(input as Partial<LocalSnapshot>);
+export const importBackupData = locked(async function importBackupData(input: unknown): Promise<void> {
+  const parsed = backupSchema.safeParse(input);
+  if (!parsed.success) throw new Error("Backup inválido ou incompleto. Nada foi alterado.");
+  const snapshot = normalizeSnapshot(parsed.data as unknown as LocalSnapshot);
   snapshot.updatedAt = nowIso();
   await saveSnapshot(snapshot);
-}
+});
 
-export async function savePlan(input: {
+export const savePlan = locked(async function savePlan(input: {
   goalId: string;
   planningMode: PlanningMode;
   monthlyContribution: number;
@@ -1158,7 +1196,7 @@ export async function savePlan(input: {
   }
   snapshot.updatedAt = now;
   await saveSnapshot(snapshot);
-}
+});
 
 export async function calculatePlan(
   payload: PlanPayload,

@@ -98,6 +98,7 @@ export function SettingsView() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      if (!window.confirm("Substituir todos os dados atuais por este backup?")) return;
       const text = await file.text();
       await importBackup.mutateAsync(JSON.parse(text));
       toast({ title: "Backup importado", description: "Os dados locais foram restaurados com sucesso." });
