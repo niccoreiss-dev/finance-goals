@@ -445,6 +445,19 @@ export function planFromFixedContribution(input: {
    C. Deadline-Based Planning
    ========================================================================== */
 
+/** Targets from the real number of days between two dates. */
+export function savingsTargets(remaining: Cents, asOf: Date, deadline: Date) {
+  const days = Math.round((startOfDay(deadline).getTime() - startOfDay(asOf).getTime()) / 86_400_000);
+  const months = monthsBetween(asOf, deadline);
+  if (days <= 0 || remaining <= 0) return null;
+  return {
+    days,
+    daily: ceilToCents(remaining / days),
+    weekly: ceilToCents(remaining / Math.max(1, days / 7)),
+    monthly: ceilToCents(remaining / Math.max(1, months)),
+  };
+}
+
 export type DeadlinePlan = {
   requiredMonthly: Cents;
   partialFirstMonth: Cents | null;
@@ -503,8 +516,8 @@ export function planFromDeadline(input: {
       remaining,
       months,
       completionDate: deadline,
-      weeklyContribution: weeklyFromMonthly(requiredMonthly),
-      dailyContribution: dailyFromMonthly(requiredMonthly),
+      weeklyContribution: savingsTargets(remaining, asOf, deadline)!.weekly,
+      dailyContribution: savingsTargets(remaining, asOf, deadline)!.daily,
       feasible,
     },
   };

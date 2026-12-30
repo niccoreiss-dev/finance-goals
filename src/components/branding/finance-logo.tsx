@@ -11,27 +11,14 @@ export function FinanceGoalsMark({
   className?: string;
   animated?: boolean;
 }) {
-  const Wrapper = animated ? motion.svg : "svg";
+  const Svg = animated ? motion.svg : "svg";
   return (
-    <Wrapper
-      viewBox="0 0 96 96"
-      fill="none"
-      aria-hidden
-      className={cn("h-12 w-12", className)}
-      {...(animated
-        ? {
-            initial: { opacity: 0, scale: 0.88, rotate: -4 },
-            animate: { opacity: 1, scale: 1, rotate: 0 },
-            transition: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
-          }
-        : {})}
-    >
-      <rect x="10" y="10" width="76" height="76" rx="24" fill="color-mix(in srgb, var(--accent) 16%, transparent)" stroke="color-mix(in srgb, var(--accent) 32%, transparent)" />
-      <path d="M27 64V42.5L40 30v21.5L27 64Z" fill="var(--accent)" fillOpacity="0.92" />
-      <path d="M43.5 64V24L56.5 36.5v27.5H43.5Z" fill="var(--text-primary)" fillOpacity="0.92" />
-      <path d="M60 64V42.5L73 33v31H60Z" fill="var(--text-secondary)" fillOpacity="0.9" />
-      <path d="M27 64h46" stroke="var(--text-primary)" strokeOpacity="0.38" strokeWidth="3" strokeLinecap="round" />
-    </Wrapper>
+    <Svg viewBox="12 12 72 72" aria-hidden className={cn("h-12 w-12", className)}
+      {...(animated ? { initial: { opacity: 0 }, animate: { opacity: 1 } } : {})}>
+      <path d="M18 18H78V78H67V29H18Z" fill="var(--text-primary)" />
+      <path d="M18 39H57V78H46V50H18Z" fill="var(--text-secondary)" />
+      <path d="M18 60H36V78H18Z" fill="var(--accent)" />
+    </Svg>
   );
 }
 

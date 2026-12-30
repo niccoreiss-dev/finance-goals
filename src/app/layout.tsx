@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   },
   description:
     "Plataforma de wealth management pessoal: defina metas, planeje contribuições com cálculo determinístico e acompanhe a evolução do seu patrimônio.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/favicon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
   applicationName: "Finance Goals",
   keywords: [
     "metas financeiras",

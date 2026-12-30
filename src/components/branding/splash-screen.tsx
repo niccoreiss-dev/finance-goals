@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
-import { FinanceGoalsMark } from "@/components/branding/finance-logo";
 
 const SESSION_KEY = "fg-splash-seen";
 
@@ -18,7 +17,7 @@ export function SplashScreen({
 
   useEffect(() => {
     if (!active) return;
-    const duration = reducedMotion ? 450 : 2400;
+    const duration = reducedMotion ? 450 : 2900;
     const timeout = window.setTimeout(() => {
       window.sessionStorage.setItem(SESSION_KEY, "1");
       onDone();
@@ -37,37 +36,18 @@ export function SplashScreen({
           exit={{ opacity: 0 }}
           transition={{ duration: reducedMotion ? 0.14 : 0.42, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="relative flex flex-col items-center justify-center px-6 text-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.86 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: reducedMotion ? 0.16 : 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <FinanceGoalsMark className="h-20 w-20" animated={!reducedMotion} />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: reducedMotion ? 0 : 0.18, duration: reducedMotion ? 0.14 : 0.36 }}
-              className="mt-5"
-            >
-              <p className="text-[13px] font-semibold tracking-[0.18em] text-[var(--text-primary)] md:text-[15px]">
-                FINANCE GOALS
-              </p>
-              <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Wealth Management Suite
-              </p>
-            </motion.div>
-
-            <div className="mt-6 h-[2px] w-44 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--text-muted)_20%,transparent)]">
-              <motion.div
-                initial={{ scaleX: 0, originX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: reducedMotion ? 0.35 : 1.9, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full w-full rounded-full bg-[var(--accent)]"
-              />
-            </div>
+          <div className="flex flex-col items-center gap-6">
+            <svg viewBox="12 12 72 72" className="h-20 w-20 overflow-visible" aria-hidden>
+              <motion.path d="M18 18H78V78H67V29H18Z" fill="#F4F6FA" initial={reducedMotion ? false : { opacity: 0, x: 24, y: -24 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ delay: 0.45, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.path d="M18 39H57V78H46V50H18Z" fill="#929BAA" initial={reducedMotion ? false : { opacity: 0, x: -4, y: 28 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ delay: 0.3, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+              <motion.path d="M18 60H36V78H18Z" fill="#A3E635" initial={reducedMotion ? false : { opacity: 0, x: -24, y: 8 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease: [0.22, 1, 0.36, 1] }} />
+            </svg>
+            <motion.p className="text-[15px] font-semibold tracking-[0.24em] text-[#F4F6FA]"
+              initial={reducedMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
+              animate={{ clipPath: "inset(0 0% 0 0)" }}
+              transition={{ delay: 1.2, duration: 0.9, ease: [0.65, 0, 0.35, 1] }}>
+              FINANCE GOALS
+            </motion.p>
           </div>
         </motion.div>
       ) : null}
