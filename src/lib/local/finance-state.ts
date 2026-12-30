@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { currentUserId, readRemote, writeRemote } from "@/lib/supabase";
 import { z } from "zod";
 
 import {
@@ -443,7 +444,7 @@ export async function getStorageMode(): Promise<"indexeddb" | "localstorage"> {
   return canUseIndexedDb() ? "indexeddb" : "localstorage";
 }
 
-export async function loadSnapshot(): Promise<LocalSnapshot> {
+async function loadLocal(): Promise<LocalSnapshot> {
   if (!canUseIndexedDb()) return readFallback();
   try {
     const db = await getDb();
@@ -486,7 +487,7 @@ const backupSchema = z
   })
   .refine((data) => data.transactions.every((t) => data.goals.some((g) => g.id === t.goalId)));
 
-export async function saveSnapshot(snapshot: LocalSnapshot): Promise<void> {
+async function saveLocal(snapshot: LocalSnapshot): Promise<void> {
   const normalized = normalizeSnapshot({ ...snapshot, updatedAt: nowIso() });
   if (!canUseIndexedDb()) {
     writeFallback(normalized);
@@ -498,6 +499,29 @@ export async function saveSnapshot(snapshot: LocalSnapshot): Promise<void> {
   } catch {
     writeFallback(normalized);
   }
+}
+
+export async function loadSnapshot(): Promise<LocalSnapshot> {
+  const userId = await currentUserId();
+  if (!userId) return loadLocal();
+  const remote = await readRemote(userId);
+  if (remote) return normalizeSnapshot(remote as Partial<LocalSnapshot>);
+  // Conta sem dados: só copia o que está no aparelho se a pessoa confirmar (uma única vez),
+  // para que as metas de um usuário não parem na conta de outro.
+  await navigator.locks.request("fg-seed", async () => {
+    if (window.localStorage.getItem("fg-migrado") || (await readRemote(userId))) return;
+    const local = await loadLocal();
+    if (!local.goals.length) return;
+    if (window.confirm("Há metas salvas neste aparelho. Copiar para a sua conta?")) await writeRemote(userId, local);
+    window.localStorage.setItem("fg-migrado", "1");
+  });
+  return normalizeSnapshot((await readRemote(userId)) as Partial<LocalSnapshot> | null);
+}
+
+export async function saveSnapshot(snapshot: LocalSnapshot): Promise<void> {
+  const userId = await currentUserId();
+  if (!userId) return saveLocal(snapshot);
+  await writeRemote(userId, normalizeSnapshot({ ...snapshot, updatedAt: nowIso() }));
 }
 
 export async function mutateSnapshot<T>(
